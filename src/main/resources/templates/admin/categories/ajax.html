@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý Category (AJAX + RESTful API)</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          crossorigin="anonymous">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css"
+          crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <!-- jQuery 3.6.4 -->
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script th:inline="javascript">
+        var contextPath = /*[[@{/}]]*/ '';
+        if (contextPath.endsWith('/')) {
+            contextPath = contextPath.slice(0, -1);
+        }
+    </script>
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/admin/categories/ajax}">
+            <i class="fas fa-layer-group me-2"></i>Spring Boot 3 API &amp; AJAX
+        </a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-link active" th:href="@{/admin/categories/ajax}">
+                <i class="fas fa-tags me-1"></i>Categories AJAX
+            </a>
+            <a class="nav-link" th:href="@{/admin/products/ajax}">
+                <i class="fas fa-box me-1"></i>Products AJAX
+            </a>
+            <a class="nav-link" th:href="@{/swagger-ui.html}" target="_blank">
+                <i class="fas fa-book-open me-1"></i>Swagger 3
+            </a>
+        </div>
+    </div>
+</nav>
+
+<main class="container my-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <h4 class="mb-0"><i class="fas fa-tags me-2 text-primary"></i>Danh sách Category (AJAX)</h4>
+            <button class="btn btn-success" onclick="showCreateNewCategoryModal()">
+                <i class="fas fa-plus me-2"></i>Thêm Category Ajax
+            </button>
+        </div>
+        <div class="card-body">
+            <div id="alertBox"></div>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle" id="categoryTable">
+                    <thead class="table-dark">
+                    <tr>
+                        <th style="width: 80px;">Id</th>
+                        <th style="width: 120px;">Icon</th>
+                        <th>Name</th>
+                        <th style="width: 150px;" class="text-center">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="categoryTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Thêm Category -->
+<div class="modal fade" tabindex="-1" role="dialog" id="createCategoryModal" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form id="addCategory" method="post" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle me-2 text-success"></i>Add Category</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="new_categoryname" class="form-label">Category Name</label>
+                        <input type="text" class="form-control" id="new_categoryname" name="categoryName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_icon" class="form-label">Icon</label>
+                        <input type="file" class="form-control" id="new_icon" name="icon" accept="image/*">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Add</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cập nhật Category -->
+<div class="modal fade" tabindex="-1" role="dialog" id="updateCategoryInfoModal" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2 text-warning"></i>Update Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="card mb-3">
+                    <div class="card-header py-2">
+                        <strong><i class="far fa-address-card me-1"></i>Thông tin hiện tại</strong>
+                    </div>
+                    <div class="card-body py-2">
+                        <p class="mb-1" id="updateCategoryInfoModalId"></p>
+                        <p class="mb-1" id="updateCategoryInfoModalName"></p>
+                        <p class="mb-0" id="updateCategoryInfoModalIcon"></p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header py-2">
+                        <strong><i class="fas fa-pen me-1"></i>Cập nhật Category</strong>
+                    </div>
+                    <div class="card-body">
+                        <form id="updateCategory" method="post" enctype="multipart/form-data">
+                            <input type="hidden" id="categoryId_up" name="categoryId">
+                            <div class="mb-3">
+                                <label for="categoryName_up" class="form-label">Category Name</label>
+                                <input type="text" class="form-control" id="categoryName_up" name="categoryName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="icon_up" class="form-label">Icon mới (để trống nếu giữ nguyên)</label>
+                                <input type="file" class="form-control" id="icon_up" name="icon" accept="image/*">
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary w-100">Cập nhật</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
+        crossorigin="anonymous"></script>
+
+<script type="text/javascript">
+    function showAlert(type, message) {
+        $('#alertBox').html(
+            '<div class="alert alert-' + type + ' alert-dismissible fade show" role="alert">' +
+            message +
+            '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>'
+        );
+    }
+
+    function escapeHtml(text) {
+        if (text == null) return '';
+        return $('<div>').text(text).html();
+    }
+
+    /* Load danh sách Category */
+    function loadCategories() {
+        $.getJSON(contextPath + '/api/category', function (json) {
+            var list = Array.isArray(json) ? json : (json.body || []);
+            var tr = [];
+            if (list.length === 0) {
+                tr.push('<tr><td colspan="4" class="text-center text-muted py-4">Chưa có Category nào. Hãy nhấn "Thêm Category Ajax" để tạo mới.</td></tr>');
+            } else {
+                for (var i = 0; i < list.length; i++) {
+                    var item = list[i];
+                    var iconHtml = item.icon
+                        ? '<img src="' + contextPath + '/admin/categories/images/' + encodeURIComponent(item.icon) + '" style="width:70px;height:50px;object-fit:cover;" class="img-thumbnail" alt="icon">'
+                        : '<span class="badge bg-secondary">No Icon</span>';
+                    tr.push('<tr>');
+                    tr.push('<td>' + item.categoryId + '</td>');
+                    tr.push('<td>' + iconHtml + '</td>');
+                    tr.push('<td>' + escapeHtml(item.categoryName) + '</td>');
+                    tr.push('<td class="text-center">'
+                        + '<button type="button" class="btn btn-sm btn-outline-warning me-1 btn-edit-category" '
+                        + 'data-id="' + item.categoryId + '" '
+                        + 'data-name="' + escapeHtml(item.categoryName) + '" '
+                        + 'data-icon="' + escapeHtml(item.icon || '') + '">'
+                        + '<i class="fa fa-edit"></i></button>'
+                        + '<button type="button" class="btn btn-sm btn-outline-danger btn-delete-category" '
+                        + 'data-id="' + item.categoryId + '">'
+                        + '<i class="fa fa-trash"></i></button>'
+                        + '</td>');
+                    tr.push('</tr>');
+                }
+            }
+            $('#categoryTableBody').html(tr.join(''));
+        });
+    }
+
+    $(document).ready(function () {
+        loadCategories();
+    });
+
+    /* Mở modal thêm mới */
+    function showCreateNewCategoryModal() {
+        $('#new_categoryname').val('');
+        $('#new_icon').val('');
+        $('#createCategoryModal').modal('show');
+    }
+
+    /* Thêm Category bằng AJAX */
+    $("form#addCategory").submit(function (e) {
+        e.preventDefault();
+        var formData = new FormData(this);
+        $.ajax({
+            url: contextPath + '/api/category/addCategory',
+            type: 'POST',
+            dataType: 'json',
+            data: formData,
+            cache: false,
+            contentType: false,
+            processData: false,
+            success: function (data) {
+                $('#createCategoryModal').modal('hide');
+                showAlert('success', data.message || 'Thêm Category thành công!');
+                loadCategories();
+            },
+            error: function (xhr) {
+                var msg = xhr.responseJSON ? xhr.responseJSON.message : xhr.responseText;
+                showAlert('danger', msg || 'Không thể thêm Category!');
+            }
+        });
+    });
+
+    /* Mở modal cập nhật */
+    function showEditCategoryModal(categoryId, categoryName, icon) {
+        $('#updateCategoryInfoModalId').text('Category ID: ' + categoryId);
+        $('#updateCategoryInfoModalName').text('Category Name: ' + categoryName);
+        $('#updateCategoryInfoModalIcon').text('Icon: ' + (icon || 'Chưa có'));
+        $('#categoryId_up').val(categoryId);
+        $('#categoryName_up').val(categoryName);
+        $('#icon_up').val('');
+        $('#updateCategoryInfoModal').modal('show');
+    }
+
+    $(document).on('click', '.btn-edit-category', function () {
+        var id = $(this).data('id');
+        var name = $(this).data('name');
+        var icon = $(this).data('icon');
+        showEditCategoryModal(id, name, icon);
+    });
+
+    /* Cập nhật Category bằng AJAX */
+    $("form#updateCategory").submit(function (e) {
+        e.preventDefault();
+        var formData = new FormData(this);
+        $.ajax({
+            url: contextPath + '/api/category/updateCategory',
+            type: 'PUT',
+            dataType: 'json',
+            data: formData,
+            cache: false,
+            contentType: false,
+            processData: false,
+            success: function (data) {
+                $('#updateCategoryInfoModal').modal('hide');
+                showAlert('success', data.message || 'Cập nhật Category thành công!');
+                loadCategories();
+            },
+            error: function (xhr) {
+                var msg = xhr.responseJSON ? xhr.responseJSON.message : xhr.responseText;
+                showAlert('danger', msg || 'Không thể cập nhật Category!');
+            }
+        });
+    });
+
+    /* Xóa Category bằng AJAX */
+    $(document).on('click', '.btn-delete-category', function () {
+        var id = $(this).data('id');
+        if (confirm('Bạn có chắc chắn muốn xóa Category này không?')) {
+            var row = $(this).closest('tr');
+            $.ajax({
+                type: 'DELETE',
+                url: contextPath + '/api/category/deleteCategory?categoryId=' + id,
+                dataType: 'json',
+                success: function (data) {
+                    row.fadeOut('fast', function () {
+                        $(this).remove();
+                        loadCategories();
+                    });
+                    showAlert('success', data.message || 'Xóa Category thành công!');
+                },
+                error: function (xhr) {
+                    var msg = xhr.responseJSON ? xhr.responseJSON.message : xhr.responseText;
+                    showAlert('danger', msg || 'Không thể xóa Category!');
+                }
+            });
+        }
+    });
+</script>
+</body>
+</html>

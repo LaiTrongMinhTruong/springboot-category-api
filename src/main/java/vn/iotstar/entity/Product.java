@@ -54,4 +54,12 @@ public class Product implements Serializable {
     @ManyToOne
     @JoinColumn(name = "categoryId")
     private Category category;
+
+    public Long getCategoryId() {
+        return category != null ? category.getCategoryId() : null;
+    }
+
+    public String getCategoryName() {
+        return category != null ? category.getCategoryName() : null;
+    }
 }
