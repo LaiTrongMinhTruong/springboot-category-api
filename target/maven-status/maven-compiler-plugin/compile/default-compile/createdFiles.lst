@@ -1,0 +1,15 @@
+META-INF/spring-configuration-metadata.json
+vn/iotstar/service/IStorageService.class
+vn/iotstar/service/ICategoryService.class
+vn/iotstar/config/StorageProperties.class
+vn/iotstar/service/CategoryServiceImpl.class
+vn/iotstar/Exception/StorageException.class
+vn/iotstar/repository/CategoryRepository.class
+vn/iotstar/repository/ProductRepository.class
+vn/iotstar/entity/Category.class
+vn/iotstar/SpringbootCategoryApiApplication.class
+vn/iotstar/model/Response.class
+vn/iotstar/service/FileSystemStorageServiceImpl.class
+vn/iotstar/entity/Product.class
+vn/iotstar/Exception/StorageFileNotFoundException.class
+vn/iotstar/Controller/api/CategoryAPIController.class
